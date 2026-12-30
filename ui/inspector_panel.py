@@ -81,7 +81,6 @@ class InspectorPanel(QScrollArea):
         super().__init__(parent)
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setMinimumWidth(340)
 
         container = QWidget()
         self.main_layout = QVBoxLayout(container)
@@ -147,16 +146,20 @@ class InspectorPanel(QScrollArea):
         smart_layout = QVBoxLayout(self.smart_group)
 
         self.lbl_smart_samples = QLabel()
+        self.lbl_smart_samples.setWordWrap(True)
         self.smart_samples_edit = QPlainTextEdit()
         self.smart_samples_edit.setMaximumHeight(95)
         self.paste_samples_btn = QPushButton()
         self.paste_samples_btn.clicked.connect(self._on_paste_clipboard_samples)
 
         self.lbl_smart_assays = QLabel()
+        self.lbl_smart_assays.setWordWrap(True)
         self.smart_assays_edit = QPlainTextEdit()
         self.smart_assays_edit.setMaximumHeight(65)
 
         smart_form = QFormLayout()
+        for form in (meta_form, sel_form, smart_form):
+            form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         self.lbl_replicates = QLabel()
         self.reps_spin = QSpinBox()
         self.reps_spin.setRange(1, 12)
@@ -236,6 +239,14 @@ class InspectorPanel(QScrollArea):
         self.chk_start_sel.setText(tr("smart.start_selected"))
         self.fill_btn.setText(tr("smart.fill_btn"))
         self.serial_btn.setText(tr("smart.serial_btn"))
+
+    def minimumSizeHint(self):
+        # Account for font metrics and the scroll bar even before it appears.
+        size = super().minimumSizeHint()
+        if self.widget():
+            content = self.widget().minimumSizeHint().width()
+            size.setWidth(max(380, content + self.verticalScrollBar().sizeHint().width() + 2 * self.frameWidth()))
+        return size
 
     def sync_from_selection(self, wells: list[Well]) -> None:
         self.sel_group.setTitle(tr("insp.selection_title", n=len(wells)))

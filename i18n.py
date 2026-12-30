@@ -53,6 +53,15 @@ RU: dict[str, str] = {
     "menu.help.about": "О программе platekit",
 
     # Toolbar
+    "window.minimize": "Свернуть",
+    "window.maximize": "Развернуть",
+    "window.restore": "Восстановить",
+    "window.close": "Закрыть",
+    "tb.light": "Светлая",
+    "tb.dark": "Тёмная",
+    "tb.designer": "Конструктор",
+    "status.selection": "Выбрано  {value}",
+    "plate.all": "Все",
     "tb.new": "Новый",
     "tb.open": "Открыть",
     "tb.save": "Сохранить",
@@ -89,10 +98,10 @@ RU: dict[str, str] = {
     "serial.steps": "Число точек (шагов):",
 
     # Tabs
-    "tab.plate": "Конструктор планшета",
-    "tab.mix": "Калькулятор Master Mix",
+    "tab.plate": "Планшет",
+    "tab.mix": "Master Mix",
     "tab.norm": "Нормализация ДНК",
-    "tab.export": "Протокол и экспорт в приборы",
+    "tab.export": "Экспорт",
 
     # Roles
     "role.unknown": "Unknown (Образец)",
@@ -114,8 +123,8 @@ RU: dict[str, str] = {
     "insp.rep_group": "Группа повторов:",
     "insp.std_conc": "Конц./копии стандарта:",
     "insp.note": "Примечание:",
-    "insp.apply_selected": "Применить к выделенным",
-    "insp.clear_selected": "Очистить выделенные",
+    "insp.apply_selected": "Применить",
+    "insp.clear_selected": "Очистить",
 
     "smart.title": "Быстрое заполнение (Smart Fill)",
     "smart.samples_label": "Образцы (по одному в строке или Имя;Конц):",
@@ -148,8 +157,8 @@ RU: dict[str, str] = {
     "mix.col.final": "Конечная",
     "mix.col.vol_1x": "На 1× (мкл)",
     "mix.col.vol_total": "Всего (мкл)",
-    "mix.add_comp": "+ Добавить компонент",
-    "mix.remove_comp": "− Удалить выбранный",
+    "mix.add_comp": "Добавить компонент",
+    "mix.remove_comp": "Удалить выбранный",
     "mix.results_title": "Расчёт Master Mix по мишеням на планшете",
     "mix.summary_header": "Мишень: {assay} — лунок: {wells} → расчёт на {eff:.2f}× реакций (всего смеси: {total:.1f} мкл, раскапать по {disp:.1f} мкл/лунку + {tmpl:.1f} мкл ДНК)",
     "mix.no_assays": "На планшете пока нет заполненных лунок с указанной мишенью (Assay).",
@@ -206,7 +215,7 @@ RU: dict[str, str] = {
     "status.smart_filled": "Smart Fill заполнил лунок: {n}",
     "dlg.about.title": "О программе platekit",
     "dlg.about.body": (
-        "<b>platekit 1.0</b><br>"
+        "<b>platekit {version}</b><br>"
         "Открытый десктопный планировщик ПЦР/секвенирования, "
         "калькулятор Master Mix и нормализации ДНК.<br><br>"
         "Автор: Алексей Дробин (@adrobi)<br>"

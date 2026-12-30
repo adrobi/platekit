@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "platekit"
-version = "1.0.0"
+version = "1.1.0"
 description = "Open-source desktop tool for 96/384-well PCR & sequencing plate planning, Master Mix calculation, DNA normalization and instrument export"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -27,3 +27,6 @@ py-modules = ["plate_cli", "i18n", "translations_en"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+ui = ["assets/*.svg"]

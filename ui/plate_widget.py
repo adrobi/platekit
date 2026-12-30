@@ -6,6 +6,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QKeyEvent, QMouseEvent, QPainter, QPen
 from PySide6.QtWidgets import QToolTip, QWidget
 
+from i18n import tr
 from plate_core.models import ROLE_COLORS, Plate, Well, row_label
 from ui.theme import theme
 
@@ -142,22 +143,22 @@ class PlateWidget(QWidget):
 
         # Corner button
         corner_rect = QRectF(self.PADDING, self.PADDING, self.HEADER_W - 2, self.HEADER_H - 2)
-        painter.setPen(QPen(QColor(pal["grid"]), 1))
-        painter.setBrush(QColor(pal["header_bg"]))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(pal["panel"]))
         painter.drawRoundedRect(corner_rect, 4, 4)
 
         hdr_font = QFont(self.font())
         hdr_font.setBold(True)
-        hdr_font.setPointSize(max(7, min(10, int(min(cw, ch) * 0.25))))
+        hdr_font.setPixelSize(11 if cw < 36 else 12)
         painter.setFont(hdr_font)
         painter.setPen(QColor(pal["dim"]))
-        painter.drawText(corner_rect, Qt.AlignmentFlag.AlignCenter, "All")
+        painter.drawText(corner_rect, Qt.AlignmentFlag.AlignCenter, tr("plate.all"))
 
         # Column headers
         for c in range(self.plate.cols):
             crect = QRectF(gr.left() + c * cw + 1, self.PADDING, cw - 2, self.HEADER_H - 2)
-            painter.setPen(QPen(QColor(pal["grid"]), 1))
-            painter.setBrush(QColor(pal["header_bg"]))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(pal["panel"]))
             painter.drawRoundedRect(crect, 4, 4)
             painter.setPen(QColor(pal["text"]))
             painter.drawText(crect, Qt.AlignmentFlag.AlignCenter, str(c + 1))
@@ -165,8 +166,8 @@ class PlateWidget(QWidget):
         # Row headers
         for r in range(self.plate.rows):
             rrect = QRectF(self.PADDING, gr.top() + r * ch + 1, self.HEADER_W - 2, ch - 2)
-            painter.setPen(QPen(QColor(pal["grid"]), 1))
-            painter.setBrush(QColor(pal["header_bg"]))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(pal["panel"]))
             painter.drawRoundedRect(rrect, 4, 4)
             painter.setPen(QColor(pal["text"]))
             painter.drawText(rrect, Qt.AlignmentFlag.AlignCenter, row_label(r))
@@ -182,7 +183,7 @@ class PlateWidget(QWidget):
                 # Fill
                 if w.is_occupied:
                     fill_col = QColor(base_col)
-                    fill_col.setAlpha(65 if self.theme_name == "dark" else 48)
+                    fill_col.setAlpha(58 if self.theme_name == "dark" else 39)
                 else:
                     fill_col = QColor(pal["well_empty"])
 
@@ -194,95 +195,53 @@ class PlateWidget(QWidget):
                 elif (r, c) in self.selected_coords:
                     pen = QPen(QColor(pal["selection"]), 2.2)
                 elif w.is_occupied:
-                    pen = QPen(base_col, 1.5)
+                    border = QColor(base_col)
+                    border.setAlpha(120)
+                    pen = QPen(border, 1.0)
                 else:
                     pen = QPen(QColor(pal["well_border"]), 1.0)
 
                 painter.setPen(pen)
-                radius = 4.0 if is_dense else 6.0
+                radius = 3.0 if is_dense else 4.0
                 painter.drawRoundedRect(wrect, radius, radius)
 
+                if (r, c) in self.selected_coords and (r, c) not in self.highlighted_coords:
+                    painter.setBrush(Qt.BrushStyle.NoBrush)
+                    painter.setPen(QPen(QColor(pal["bg"]), 1.5))
+                    painter.drawRoundedRect(wrect.adjusted(2, 2, -2, -2), 2, 2)
                 if not w.is_occupied:
-                    if not is_dense:
-                        coord_font = QFont(self.font())
-                        coord_font.setPointSize(7)
-                        painter.setFont(coord_font)
-                        painter.setPen(QColor(pal["dim"]))
-                        painter.drawText(
-                            wrect.adjusted(4, 2, -2, -2),
-                            Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft,
-                            w.coord,
-                        )
                     continue
 
-                # Left color stripe inside occupied well
-                stripe_rect = QRectF(wrect.left() + 1, wrect.top() + 2, 4.0, wrect.height() - 4)
-                painter.fillRect(stripe_rect, base_col)
-
-                if is_dense:
-                    # Compact label for 384-well plates
-                    tiny_font = QFont(self.font())
-                    tiny_font.setPointSize(6)
-                    tiny_font.setBold(True)
-                    painter.setFont(tiny_font)
-                    painter.setPen(QColor(pal["text"]))
-                    short_txt = (w.sample or w.role.upper())[:4]
-                    painter.drawText(wrect.adjusted(5, 0, -1, 0), Qt.AlignmentFlag.AlignCenter, short_txt)
-                    continue
-
-                # Role badge in top-right if control/std
-                if w.role != "unknown":
-                    badge_font = QFont(self.font())
-                    badge_font.setPointSize(6)
-                    badge_font.setBold(True)
-                    painter.setFont(badge_font)
-                    role_col = QColor(ROLE_COLORS.get(w.role, "#6B7280"))
-                    painter.setPen(role_col)
-                    painter.drawText(
-                        wrect.adjusted(6, 2, -4, -2),
-                        Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight,
-                        w.role.upper(),
-                    )
-
-                # Sample name
-                s_font = QFont(self.font())
-                s_font.setPointSize(8 if cw >= 58 else 7)
-                s_font.setBold(True)
-                painter.setFont(s_font)
+                # Keep the distinguishing suffix when space is tight.
+                label = w.sample or w.role.upper()
+                if label.startswith("Sample_") and label[7:].isdigit():
+                    label = ("" if is_dense and cw < 30 else "S") + label[7:]
+                if w.role not in ("unknown", "empty"):
+                    role = w.role.upper()
+                    if is_dense:
+                        label = role
+                    elif not label.upper().startswith(role):
+                        label = role + " " + label
+                main = QFont(self.font())
+                main.setPixelSize(9 if is_dense else 12)
+                main.setBold(True)
+                painter.setFont(main)
                 painter.setPen(QColor(pal["text"]))
-                sample_label = w.sample or w.role.upper()
-                metrics = painter.fontMetrics()
-                elided_sample = metrics.elidedText(
-                    sample_label, Qt.TextElideMode.ElideRight, int(wrect.width() - 10)
-                )
-                painter.drawText(
-                    wrect.adjusted(7, int(ch * 0.22), -3, -2),
-                    Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft,
-                    elided_sample,
-                )
-
-                # Assay & concentration subtitle
-                sub_font = QFont(self.font())
-                sub_font.setPointSize(7 if cw >= 58 else 6)
-                painter.setFont(sub_font)
-                painter.setPen(QColor(pal["dim"]))
-                sub_parts: list[str] = []
-                if w.assay:
-                    sub_parts.append(w.assay)
-                if w.concentration is not None:
-                    sub_parts.append(f"{w.concentration:g}ng")
-                elif w.std_quantity is not None:
-                    sub_parts.append(f"{w.std_quantity:g}")
-                sub_str = " · ".join(sub_parts)
-                if sub_str:
-                    elided_sub = painter.fontMetrics().elidedText(
-                        sub_str, Qt.TextElideMode.ElideRight, int(wrect.width() - 10)
-                    )
-                    painter.drawText(
-                        wrect.adjusted(7, int(ch * 0.56), -3, -2),
-                        Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft,
-                        elided_sub,
-                    )
+                width = int(wrect.width() - (1 if is_dense else 5))
+                text = painter.fontMetrics().elidedText(label, Qt.TextElideMode.ElideMiddle, width)
+                if is_dense and text != label:
+                    text = {"pos": "+", "ntc": "−", "std": "ST", "ipc": "IP"}.get(w.role, label[-2:])
+                two_lines = not is_dense and wrect.height() >= 36 and w.assay
+                center = wrect.center().y()
+                line = QRectF(wrect.left(), center - 17, wrect.width(), 18)
+                painter.drawText(line if two_lines else wrect, Qt.AlignmentFlag.AlignCenter, text)
+                if two_lines:
+                    main.setBold(False)
+                    main.setPixelSize(10 if cw < 76 else 11)
+                    painter.setFont(main)
+                    painter.setPen(QColor(pal["dim"]))
+                    assay = painter.fontMetrics().elidedText(w.assay, Qt.TextElideMode.ElideMiddle, width)
+                    painter.drawText(line.translated(0, 16), Qt.AlignmentFlag.AlignCenter, assay)
 
         # Legend bar at bottom
         self._draw_legend(painter, pal)
@@ -298,8 +257,6 @@ class PlateWidget(QWidget):
         if self.color_mode == "assay":
             for assay in self.plate.assays():
                 items.append((assay, self.plate.ensure_assay_color(assay)))
-            for r_key in ("ntc", "pos", "std"):
-                items.append((r_key.upper(), ROLE_COLORS[r_key]))
         else:
             for r_key in ("unknown", "ntc", "pos", "std", "ipc"):
                 items.append((r_key.upper(), ROLE_COLORS[r_key]))

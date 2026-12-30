@@ -4,6 +4,20 @@ All notable changes to platekit are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is
 [SemVer](https://semver.org/).
 
+## [1.1.0] — 2026-12-31
+
+### Added
+- A plate-grid logo and toolbar icons, including a Windows executable icon.
+- An occupancy bar and the current well or selection count in the status bar.
+
+### Changed
+- The main window combines the menu, language and theme switches, and window controls in one row. Drag the free area to move the window or double-click to maximize and restore it.
+- Both themes use a compact layout across the plate designer, Master Mix, DNA normalization and export tabs. Plate format and color controls sit above the grid.
+
+### Fixed
+- Pipetting progress counts confirmed steps. The percentage sits beside the step number and reaches 100% only after the final confirmation.
+- The plate designer shows the saved coloring mode on startup. The properties panel adapts to wider labels and font metrics.
+
 ## [1.0.0] — 2026-10-27
 
 First feature-complete release: interactive PCR/sequencing plate designer,

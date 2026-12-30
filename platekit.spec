@@ -4,11 +4,13 @@
 Build:  pyinstaller platekit.spec --noconfirm
 """
 
+from PyInstaller.compat import is_win
+
 a = Analysis(
     ["plate_cli.py"],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=[("ui/assets/*.svg", "ui/assets")],
     hiddenimports=[
         "plate_core",
         "plate_core.models",
@@ -76,6 +78,7 @@ exe = EXE(
     a.datas,
     [],
     name="platekit",
+    icon="ui/assets/platekit.ico" if is_win else None,
     debug=False,
     strip=False,
     upx=False,

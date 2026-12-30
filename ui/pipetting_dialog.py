@@ -61,6 +61,8 @@ class PipettingDialog(QDialog):
         layout.addLayout(top_bar)
 
         self.progress_bar = QProgressBar()
+        self.progress_bar.setTextVisible(False)
+        self.progress_bar.setFixedHeight(6)
         layout.addWidget(self.progress_bar)
 
         # Large instruction banner
@@ -149,28 +151,27 @@ class PipettingDialog(QDialog):
 
     def _update_display(self) -> None:
         total = len(self.steps)
+        # The displayed step is pending until Next confirms it.
+        completed = min(self.current_idx, total)
+        percent = 100 * completed // total if total else 0
+        self.progress_bar.setRange(0, max(1, total))
+        self.progress_bar.setValue(completed)
+        step = tr("pipet.progress", cur=min(completed + 1, total), total=total)
+        self.progress_label.setText(f"{step}  ·  {percent} %")
+
         if total == 0:
-            self.progress_bar.setRange(0, 1)
-            self.progress_bar.setValue(0)
-            self.progress_label.setText(tr("pipet.progress", cur=0, total=0))
             self.well_banner.setText(tr("mix.no_assays"))
             self.vol_banner.setText("")
             self.plate_view.set_highlighted_coords(set())
             return
 
         if self.current_idx >= total:
-            self.progress_bar.setRange(0, total)
-            self.progress_bar.setValue(total)
-            self.progress_label.setText(tr("pipet.progress", cur=total, total=total))
             self.well_banner.setText(tr("pipet.done"))
             self.vol_banner.setText("")
             self.plate_view.set_highlighted_coords(set())
             return
 
         coords = self.steps[self.current_idx]
-        self.progress_bar.setRange(0, total)
-        self.progress_bar.setValue(self.current_idx + 1)
-        self.progress_label.setText(tr("pipet.progress", cur=self.current_idx + 1, total=total))
         self.plate_view.set_highlighted_coords(set(coords))
 
         if len(coords) == 1:

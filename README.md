@@ -1,8 +1,12 @@
-# platekit
+# <img src="ui/assets/platekit.png" width="48" align="center" alt=""> platekit
 
 English | [Русский](README.ru.md)
 
 Open-source desktop tool for planning 96/384-well PCR, qPCR, PCR-RFLP and Sanger sequencing plates, calculating Master Mixes with dead-volume margins, normalizing DNA concentrations (`C₁V₁ = C₂V₂`) and exporting directly to real laboratory instruments. English/Russian interface, dark and light themes.
+
+[Download for Windows and Linux](https://github.com/adrobi/platekit/releases/latest) · [Changelog](CHANGELOG.md)
+
+In 1.1.0, the menu and window controls share one row. Drag the empty space beside the menus to move the window, or double-click to maximize and restore it. The language and theme controls are in the top right corner.
 
 ![Plate Designer](docs/screenshots/plate_designer.png)
 
@@ -40,6 +44,7 @@ Open-source desktop tool for planning 96/384-well PCR, qPCR, PCR-RFLP and Sanger
 
 ### 4. Step-by-Step Pipetting Assistant & Printable Bench Sheet
 - **Interactive Bench Mode:** Step through occupied wells one by one (single-channel), column by column (8-channel pipette), or row by row (12-channel pipette) using `Space` / `Arrow` keys while highlighting the active well/strip on the plate map.
+- **Progress.** The step number identifies the current task. The percentage counts confirmed steps and reaches 100% when you press Next on the last step.
 - **Printable A4 Bench Sheet (`.html`):** Self-contained 1-page laboratory protocol with color-coded plate map, checkable `[ ]` Master Mix recipes, and DNA normalization table.
 
 ![Pipetting Guide](docs/screenshots/pipetting_guide.png)
@@ -57,7 +62,9 @@ Open-source desktop tool for planning 96/384-well PCR, qPCR, PCR-RFLP and Sanger
 
 ## Installation & Quick Start
 
-Requires **Python 3.11+**.
+On Windows x64, download and run `platekit-windows-x64.exe`. On Linux x86-64, run `chmod +x platekit-linux-x86_64` followed by `./platekit-linux-x86_64` in the download directory.
+
+Running from source requires **Python 3.11+**.
 
 ```bash
 python3 -m venv .venv

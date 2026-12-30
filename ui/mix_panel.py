@@ -97,6 +97,7 @@ class MixPanel(QWidget):
         self.comp_group = QGroupBox()
         comp_layout = QVBoxLayout(self.comp_group)
         self.comp_table = QTableWidget(0, 4)
+        self.comp_table.verticalHeader().setDefaultSectionSize(28)
         self.comp_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for col_i in (1, 2, 3):
             self.comp_table.horizontalHeader().setSectionResizeMode(
@@ -286,6 +287,7 @@ class MixPanel(QWidget):
             summary_lbl.setWordWrap(True)
             vlay.addWidget(summary_lbl)
             tbl = QTableWidget(len(calc.lines), 5)
+            tbl.verticalHeader().setDefaultSectionSize(28)
             tbl.setHorizontalHeaderLabels(
                 [
                     tr("mix.col.component"),
@@ -301,7 +303,7 @@ class MixPanel(QWidget):
                     col_i, QHeaderView.ResizeMode.ResizeToContents
                 )
             tbl.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-            tbl.setMinimumHeight(min(220, 42 + 28 * len(calc.lines)))
+            tbl.setMinimumHeight(min(260, 42 + 28 * len(calc.lines)))
 
             for r_i, ln in enumerate(calc.lines):
                 c_item = QTableWidgetItem(ln.component)

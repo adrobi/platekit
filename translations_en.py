@@ -43,6 +43,15 @@ EN: dict[str, str] = {
     "menu.help.about": "&About platekit",
 
     # Toolbar
+    "window.minimize": "Minimize",
+    "window.maximize": "Maximize",
+    "window.restore": "Restore",
+    "window.close": "Close",
+    "tb.light": "Light",
+    "tb.dark": "Dark",
+    "tb.designer": "Designer",
+    "status.selection": "Selected  {value}",
+    "plate.all": "All",
     "tb.new": "New",
     "tb.open": "Open",
     "tb.save": "Save",
@@ -79,10 +88,10 @@ EN: dict[str, str] = {
     "serial.steps": "Points (Steps):",
 
     # Tabs
-    "tab.plate": "Plate Designer",
-    "tab.mix": "Master Mix Calculator",
-    "tab.norm": "DNA Normalization",
-    "tab.export": "Instrument & Bench Sheet Preview",
+    "tab.plate": "Plate",
+    "tab.mix": "Master Mix",
+    "tab.norm": "DNA normalization",
+    "tab.export": "Export",
 
     # Roles
     "role.unknown": "Unknown (Sample)",
@@ -104,8 +113,8 @@ EN: dict[str, str] = {
     "insp.rep_group": "Replicate Group:",
     "insp.std_conc": "Standard Copy/Conc:",
     "insp.note": "Note:",
-    "insp.apply_selected": "Apply to Selected Wells",
-    "insp.clear_selected": "Clear Selected",
+    "insp.apply_selected": "Apply",
+    "insp.clear_selected": "Clear",
 
     "smart.title": "Smart Fill (Auto-Layout)",
     "smart.samples_label": "Samples (one per line or Name;Conc):",
@@ -138,8 +147,8 @@ EN: dict[str, str] = {
     "mix.col.final": "Final Conc.",
     "mix.col.vol_1x": "1× Vol (µL)",
     "mix.col.vol_total": "Total Vol (µL)",
-    "mix.add_comp": "+ Add Component",
-    "mix.remove_comp": "− Remove Selected",
+    "mix.add_comp": "Add Component",
+    "mix.remove_comp": "Remove Selected",
     "mix.results_title": "Calculated Master Mixes by Assay",
     "mix.summary_header": "Assay: {assay} — {wells} wells → {eff:.2f}× reactions (total mix: {total:.1f} µL, dispense {disp:.1f} µL/well + {tmpl:.1f} µL DNA)",
     "mix.no_assays": "No active wells with an assigned Assay on the plate yet.",
@@ -196,7 +205,7 @@ EN: dict[str, str] = {
     "status.smart_filled": "Smart Fill placed {n} wells",
     "dlg.about.title": "About platekit",
     "dlg.about.body": (
-        "<b>platekit 1.0</b><br>"
+        "<b>platekit {version}</b><br>"
         "Open-source desktop PCR & sequencing plate designer, "
         "Master Mix calculator and DNA normalization tool.<br><br>"
         "Author: Aleksey Drobin (@adrobi)<br>"

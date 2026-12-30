@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt, QSignalBlocker
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
@@ -16,6 +16,9 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QProgressBar,
+    QSizePolicy,
+    QToolButton,
     QSplitter,
     QTabWidget,
     QTextBrowser,
@@ -25,6 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 from i18n import language, set_language, tr
+from plate_core import __version__
 from plate_core.editing import (
     EditHistory,
     build_demo_plate,
@@ -66,7 +70,9 @@ from ui.mix_panel import MixPanel
 from ui.norm_panel import NormPanel
 from ui.pipetting_dialog import PipettingDialog
 from ui.plate_widget import PlateWidget
-from ui.theme import app_qss
+from ui.theme import app_qss, theme
+from ui.icons import icon
+from ui.window_frame import TitleMenu, install_grips
 
 
 class MainWindow(QMainWindow):
@@ -83,9 +89,13 @@ class MainWindow(QMainWindow):
         self._copied_wells: list[tuple[int, int, Well]] = []
         self._updating_ui = False
 
-        self.resize(1240, 780)
+        self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
+        self.setWindowIcon(icon("logo"))
+        self.resize(1240, 740)
         self._build_ui()
         self._build_menus_and_toolbar()
+        self.statusBar().setSizeGripEnabled(False)
+        install_grips(self)
         self.apply_theme(self.config.theme == "dark")
         self.retranslate_ui()
         self._sync_all_views()
@@ -116,7 +126,28 @@ class MainWindow(QMainWindow):
         self.inspector.smart_fill_requested.connect(self._on_smart_fill)
         self.inspector.serial_std_requested.connect(self._on_serial_standards)
 
-        self.designer_tab.addWidget(self.plate_widget)
+        canvas = QWidget()
+        canvas.setObjectName("canvas")
+        layout = QVBoxLayout(canvas)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        self.canvas_bar = QHBoxLayout()
+        self.canvas_bar.setContentsMargins(14, 10, 12, 0)
+        self.heading = QLabel()
+        self.heading.setObjectName("heading")
+        self.canvas_bar.addWidget(self.heading)
+        self.canvas_bar.addStretch()
+        layout.addLayout(self.canvas_bar)
+        layout.addWidget(self.plate_widget)
+        self.designer_tab.addWidget(canvas)
+        self.designer_tab.setChildrenCollapsible(False)
+        self.designer_tab.setHandleWidth(3)
+        self.occupancy = QProgressBar()
+        self.occupancy.setFixedSize(80, 6)
+        self.occupancy.setTextVisible(False)
+        self.selection_label = QLabel()
+        self.statusBar().addPermanentWidget(self.occupancy)
+        self.statusBar().addPermanentWidget(self.selection_label)
         self.designer_tab.addWidget(self.inspector)
         self.designer_tab.setStretchFactor(0, 3)
         self.designer_tab.setStretchFactor(1, 1)
@@ -167,7 +198,20 @@ class MainWindow(QMainWindow):
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
     def _build_menus_and_toolbar(self) -> None:
-        mb = self.menuBar()
+        self.title_menu = mb = TitleMenu(self)
+        self.setMenuBar(mb)
+
+        brand = QWidget(mb)
+        row = QHBoxLayout(brand)
+        row.setContentsMargins(12, 3, 0, 3)
+        row.setSpacing(0)
+        mark = QLabel()
+        mark.setPixmap(self.windowIcon().pixmap(24))
+        row.addWidget(mark)
+        name = QLabel("platekit")
+        name.setObjectName("brand")
+        row.addWidget(name)
+        mb.setCornerWidget(brand, Qt.Corner.TopLeftCorner)
 
         # File menu
         self.menu_file = mb.addMenu("")
@@ -308,6 +352,8 @@ class MainWindow(QMainWindow):
         # Toolbar
         tb = QToolBar("MainToolbar", self)
         tb.setMovable(False)
+        tb.setIconSize(QSize(16, 16))
+        tb.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.addToolBar(tb)
 
         tb.addAction(self.act_new)
@@ -317,38 +363,83 @@ class MainWindow(QMainWindow):
         tb.addAction(self.act_undo)
         tb.addAction(self.act_redo)
         tb.addAction(self.act_clear_sel)
+        for action in (self.act_undo, self.act_redo, self.act_clear_sel):
+            tb.widgetForAction(action).setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         tb.addSeparator()
 
         self.lbl_tb_format = QLabel()
-        tb.addWidget(self.lbl_tb_format)
+        self.canvas_bar.addWidget(self.lbl_tb_format)
         self.format_combo = QComboBox()
         for fid, fmt in PLATE_FORMATS.items():
             self.format_combo.addItem(fmt.title, fid)
         self.format_combo.currentIndexChanged.connect(self._on_format_combo_changed)
-        tb.addWidget(self.format_combo)
+        self.canvas_bar.addWidget(self.format_combo)
 
-        tb.addSeparator()
         self.lbl_tb_color = QLabel()
-        tb.addWidget(self.lbl_tb_color)
+        self.canvas_bar.addWidget(self.lbl_tb_color)
         self.color_combo = QComboBox()
         self.color_combo.addItem("Assay", "assay")
         self.color_combo.addItem("Role", "role")
+        self.color_combo.setCurrentIndex(self.color_combo.findData(self.plate_widget.color_mode))
         self.color_combo.currentIndexChanged.connect(self._on_color_combo_changed)
-        tb.addWidget(self.color_combo)
+        self.canvas_bar.addWidget(self.color_combo)
 
-        tb.addSeparator()
-        self.lbl_tb_lang = QLabel()
-        tb.addWidget(self.lbl_tb_lang)
+        tb.addAction(self.act_pipetting)
+        tb.addAction(self.act_exp_xlsx)
+        tb.addAction(self.act_exp_bench)
+        self.project_label = QLabel()
+        self.project_label.setObjectName("project")
+        self.project_label.setMinimumWidth(0)
+        self.project_label.setMaximumWidth(360)
+        self.project_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.project_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.project_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        tb.addWidget(self.project_label)
+
+        options = QWidget(mb)
+        row = QHBoxLayout(options)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
         self.lang_combo = QComboBox()
         self.lang_combo.addItem("RU", "ru")
         self.lang_combo.addItem("EN", "en")
         self.lang_combo.currentIndexChanged.connect(self._on_lang_combo_changed)
-        tb.addWidget(self.lang_combo)
+        row.addWidget(self.lang_combo)
+        self.theme_button = QToolButton()
+        self.theme_button.clicked.connect(self.act_dark_theme.trigger)
+        self.theme_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        row.addWidget(self.theme_button)
+        row.addSpacing(8)
+        mb.add_controls(row)
+        mb.setCornerWidget(options, Qt.Corner.TopRightCorner)
 
-        tb.addSeparator()
-        tb.addAction(self.act_pipetting)
-        tb.addAction(self.act_exp_xlsx)
-        tb.addAction(self.act_exp_bench)
+    def _update_theme_button(self) -> None:
+        dark = self.config.theme == "dark"
+        self.title_menu.refresh(theme(self.config.theme)["text"])
+        self.theme_button.setText(tr("tb.light" if dark else "tb.dark"))
+        self.theme_button.setIcon(icon("sun" if dark else "moon", theme(self.config.theme)["text"]))
+
+    def _update_icons(self) -> None:
+        pal = theme(self.config.theme)
+        for name in ("new", "open", "save", "undo", "redo", "clear_sel", "copy", "paste",
+                     "pipetting", "exp_xlsx", "exp_bench"):
+            action = getattr(self, "act_" + name)
+            action.setIcon(icon("clear" if name == "clear_sel" else name, pal["text"]))
+        for index, name in enumerate(("grid", "mix", "drop", "export")):
+            self.tabs.setTabIcon(index, icon(name, pal["dim"]))
+        for button, name in (
+            (self.inspector.clear_btn, "clear"),
+            (self.inspector.paste_samples_btn, "paste"),
+            (self.mix_panel.add_comp_btn, "plus"),
+            (self.mix_panel.rem_comp_btn, "minus"),
+            (self.norm_panel.import_btn, "open"),
+            (self.norm_panel.paste_btn, "paste"),
+            (self.norm_panel.sync_btn, "sync"),
+            (self.btn_export_xlsx_tab, "exp_xlsx"),
+        ):
+            button.setIcon(icon(name, pal["text"]))
+        self.inspector.apply_btn.setIcon(icon("check", "#ffffff"))
+        self.btn_save_preview.setIcon(icon("save", "#ffffff"))
 
     # --- Theme & Localization ---
 
@@ -358,6 +449,10 @@ class MainWindow(QMainWindow):
         app = QApplication.instance()
         if app is not None:
             app.setStyleSheet(app_qss(dark))
+        with QSignalBlocker(self.act_dark_theme):
+            self.act_dark_theme.setChecked(dark)
+        self._update_theme_button()
+        self._update_icons()
         self.plate_widget.set_theme(t_name)
         self.norm_panel.set_theme(t_name)
         self._refresh_preview_tab()
@@ -380,6 +475,7 @@ class MainWindow(QMainWindow):
     def retranslate_ui(self) -> None:
         self._updating_ui = True
         self.setWindowTitle(f"platekit — {self.plate.name}")
+        self.project_label.setText(self.plate.name)
         self.act_lang_ru.setChecked(language() == "ru")
         self.act_lang_en.setChecked(language() == "en")
         l_idx = self.lang_combo.findData(language())
@@ -426,7 +522,9 @@ class MainWindow(QMainWindow):
 
         self.lbl_tb_format.setText(" " + tr("tb.format") + " ")
         self.lbl_tb_color.setText(" " + tr("tb.color_mode") + " ")
-        self.lbl_tb_lang.setText(" " + tr("tb.lang") + " ")
+        self.lang_combo.setAccessibleName(tr("tb.lang"))
+        self.heading.setText(tr("tb.designer"))
+        self._update_theme_button()
         self.color_combo.setItemText(0, tr("tb.color.assay"))
         self.color_combo.setItemText(1, tr("tb.color.role"))
 
@@ -457,6 +555,7 @@ class MainWindow(QMainWindow):
     def _sync_all_views(self) -> None:
         self._updating_ui = True
         self.setWindowTitle(f"platekit — {self.plate.name}")
+        self.project_label.setText(self.plate.name)
         f_idx = self.format_combo.findData(self.plate.format_id)
         if f_idx >= 0:
             self.format_combo.setCurrentIndex(f_idx)
@@ -476,6 +575,8 @@ class MainWindow(QMainWindow):
 
     def _update_status_bar(self) -> None:
         occ = len(self.plate.occupied_wells())
+        self.occupancy.setMaximum(self.plate.total_wells)
+        self.occupancy.setValue(occ)
         self.statusBar().showMessage(
             tr(
                 "status.ready",
@@ -493,11 +594,14 @@ class MainWindow(QMainWindow):
             if 0 <= r < self.plate.rows and 0 <= c < self.plate.cols
         ]
         self.inspector.sync_from_selection(wells)
+        selection = wells[0].coord if len(wells) == 1 else str(len(wells))
+        self.selection_label.setText(tr("status.selection", value=selection))
 
     def _on_meta_changed(self, name: str, operator: str) -> None:
         self.plate.name = name
         self.plate.operator = operator
         self.setWindowTitle(f"platekit — {self.plate.name}")
+        self.project_label.setText(self.plate.name)
         self._refresh_preview_tab()
 
     def _on_format_combo_changed(self, idx: int) -> None:
@@ -835,7 +939,7 @@ class MainWindow(QMainWindow):
         dlg.exec()
 
     def show_about_dialog(self) -> None:
-        QMessageBox.about(self, tr("dlg.about.title"), tr("dlg.about.body"))
+        QMessageBox.about(self, tr("dlg.about.title"), tr("dlg.about.body", version=__version__))
 
 
 def run(initial_path: str | Path | None = None) -> int:
